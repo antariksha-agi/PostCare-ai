@@ -6,8 +6,6 @@ langchain-community
 langchain-chroma
 langchain-text-splitters
 chromadb
-psycopg[binary]
+tokenizers<1
 python-dotenv
-sentence-transformers
 pypdf
-tavily-python

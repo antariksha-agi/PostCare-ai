@@ -10,12 +10,11 @@ vector_store = ingest_pipeline()
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 api_key = os.getenv("GROQ_API_KEY")
-tavily_api_key = os.getenv("TAVILY_API_KEY")
+
 
 if not api_key:
     raise ValueError("api_key is missing, add your api_key")
-if not tavily_api_key:
-    raise ValueError("tavily_api_key is missing, add your tavily_api_key")
+
 
 llm = ChatGroq(api_key=api_key, model="openai/gpt-oss-120b", temperature= 0.1)
 
