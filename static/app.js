@@ -104,7 +104,7 @@ $("form").addEventListener("submit", async (event) => {
   const mine = run;
   $("go").disabled = true;
   $("go").textContent = "Checking…";
-  showResult("waiting", "Reading the check-ins…", "PostCare is comparing them with the discharge guide. This usually takes a few seconds.");
+  showResult("waiting", "Reading the check-ins…", "PostCare is comparing them with the guide. This usually takes a few seconds.");
   try {
     const medicine = $("medicine").checked;
     const response = await fetch("/api/check", {

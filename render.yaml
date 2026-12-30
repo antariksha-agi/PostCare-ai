@@ -12,7 +12,5 @@ services:
         value: 3.11.9
       - key: PUBLIC_DEMO
         value: "1"
-      - key: GUIDE_URL
-        value: https://u1-cd-recipes.sc.heart.org/-/media/Files/Professional/Quality-Improvement/Get-With-the-Guidelines/Get-With-The-Guidelines-HF/Educational-Materials/DS18660_ENG_Patient-Discharge-Packet_2022.pdf?sc_lang=en
       - key: GROQ_API_KEY
         sync: false  # Render asks for this; never write the key here

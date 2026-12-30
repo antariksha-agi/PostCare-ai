@@ -1,21 +1,18 @@
-"""Builds the searchable knowledge base from the discharge packet.
+"""Builds the searchable knowledge base from guide.md.
 
 Run `python ingest.py` once before starting the server (Render does this at build time).
-Delete the chroma_db folder to rebuild it after changing the PDF.
+It rebuilds by itself when guide.md changes.
 """
-import os
+import hashlib
 import shutil
-import urllib.request
 from pathlib import Path
 
 from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
 from langchain_chroma import Chroma
-from langchain_community.document_loaders import PyPDFLoader
 from langchain_core.embeddings import Embeddings
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 HERE = Path(__file__).resolve().parent
-PDF_PATH = HERE / "heart_failure_Patient-Discharge-Packet_2022.pdf"
+GUIDE = HERE / "guide.md"
 DB_DIR = HERE / "chroma_db"
 
 # Keep the model inside the project, so the copy downloaded at build time is there at run time
@@ -30,44 +27,34 @@ class SmallEmbeddings(Embeddings):
 
     def embed_documents(self, texts):
         vectors = []
-        for start in range(0, len(texts), 8):  # small batches keep memory low
-            vectors.extend([float(x) for x in v] for v in self.model(texts[start:start + 8]))
+        for start in range(0, len(texts), 4):  # small batches keep memory low
+            vectors.extend([float(x) for x in v] for v in self.model(texts[start:start + 4]))
         return vectors
 
     def embed_query(self, text):
         return self.embed_documents([text])[0]
 
 
-def get_pdf():
-    """Use the local PDF, or fetch it from GUIDE_URL. The PDF is never stored in the repo."""
-    if not PDF_PATH.exists():
-        url = os.getenv("GUIDE_URL")
-        if not url:
-            raise FileNotFoundError(f"Add {PDF_PATH.name} to this folder, or set GUIDE_URL")
-        request = urllib.request.Request(url, headers={"User-Agent": "PostCare-AI demo"})
-        with urllib.request.urlopen(request, timeout=60) as response:
-            data = response.read()
-        if not data.startswith(b"%PDF"):
-            raise ValueError("GUIDE_URL did not return a PDF")
-        PDF_PATH.write_bytes(data)
-    return PDF_PATH
+def load_sections(text):
+    """One chunk per '## ' section, so a rule is never cut in half. Sources aren't searched."""
+    sections = [part.strip() for part in text.split("\n## ")[1:]]
+    return [section for section in sections if not section.startswith("Sources")]
 
 
 def ingest_pipeline():
-    embeddings = SmallEmbeddings()
+    text = GUIDE.read_text(encoding="utf-8")
+    version = hashlib.sha256(text.encode("utf-8")).hexdigest()
     ready = DB_DIR / "ready"
-    if ready.exists():
+    embeddings = SmallEmbeddings()
+    if ready.exists() and ready.read_text() == version:
         return Chroma(persist_directory=str(DB_DIR), embedding_function=embeddings)
 
-    shutil.rmtree(DB_DIR, ignore_errors=True)  # a half-built folder from a failed run
-    documents = PyPDFLoader(str(get_pdf())).load()
-    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
-    chunks = splitter.split_documents(documents)
-    store = Chroma.from_documents(documents=chunks, embedding=embeddings, persist_directory=str(DB_DIR))
-    ready.write_text(f"{len(chunks)} chunks")
+    shutil.rmtree(DB_DIR, ignore_errors=True)
+    store = Chroma.from_texts(load_sections(text), embedding=embeddings, persist_directory=str(DB_DIR))
+    ready.write_text(version)
     return store
 
 
 if __name__ == "__main__":
     ingest_pipeline()
-    print("Knowledge base ready:", (DB_DIR / "ready").read_text())
+    print("Knowledge base ready:", len(load_sections(GUIDE.read_text(encoding="utf-8"))), "sections")

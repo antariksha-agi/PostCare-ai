@@ -12,7 +12,7 @@ A patient submits a daily check-in (pain level, symptoms, medication adherence, 
 
 1. **Stores** the check-in and reconstructs the patient's recovery history from a database.
 2. **Analyzes the trajectory** — is the patient improving, stable, or declining over time?
-3. **Detects deviations** by comparing the trajectory against a RAG knowledge base built from real heart-failure clinical guidelines.
+3. **Detects deviations** by comparing the trajectory against a RAG knowledge base built from a short guide based on public heart-failure advice.
 4. **Triages risk** (LOW / MEDIUM / HIGH) and generates a plain-language recommendation.
 5. **Routes** the outcome — stable patients get monitoring guidance; deviating patients are flagged for clinician attention.
 
@@ -58,7 +58,7 @@ Each agent has one specialized job and communicates only through a shared state 
 | Agent orchestration | LangGraph | Multi-agent pipeline with conditional routing |
 | LLM | Groq (LLaMA / GPT-OSS) | Reasoning inside each agent |
 | Knowledge base | ChromaDB + `all-MiniLM-L6-v2` embeddings through ONNX (no torch) | RAG over clinical guidelines |
-| Document ingestion | PyPDFLoader + RecursiveCharacterTextSplitter | Builds the medical knowledge base |
+| Document ingestion | One chunk per section of `guide.md` | Builds the medical knowledge base |
 | Database | SQLite | Stores check-ins, reconstructs patient history |
 | Config | python-dotenv | Environment-based secrets, deployment-ready |
 
@@ -91,9 +91,7 @@ PostCare-ai/
    pip install -r requirements.txt
    ```
 
-2. **Add the knowledge base.** Put the American Heart Association's 2022 heart failure discharge packet in this folder as
-   `heart_failure_Patient-Discharge-Packet_2022.pdf`, or set `GUIDE_URL` to its address (see `render.yaml`).
-   The PDF isn't in this repo for copyright reasons. Then run `python ingest.py`.
+2. **Build the knowledge base:** `python ingest.py`. It reads `guide.md`, a short summary of public heart failure advice with its sources listed.
 
 3. **Add your key.** Create a `.env` file:
    ```

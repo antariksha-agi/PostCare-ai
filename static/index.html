@@ -17,7 +17,7 @@
 <main>
   <section class="intro">
     <h1>After heart failure, trouble often shows on the scale first.</h1>
-    <p>Pick a patient, read what they say, then look at their weight. PostCare checks both against a hospital discharge guide.</p>
+    <p>Pick a patient, read what they say, then look at their weight. PostCare checks both against a short heart-failure guide.</p>
   </section>
 
   <div class="picker" id="picker" role="group" aria-label="Choose a patient"></div>
@@ -56,7 +56,7 @@
     <h2>How it decides</h2>
     <ol>
       <li><strong>Read the trend.</strong> The first agent compares today with the earlier days.</li>
-      <li><strong>Check the guide.</strong> The second finds matching pages in the American Heart Association’s discharge packet and decides whether something is off.</li>
+      <li><strong>Check the guide.</strong> The second finds matching advice in <a href="https://github.com/antariksha-agi/PostCare-ai/blob/main/guide.md">a guide based on public patient advice</a> and decides whether something is off.</li>
       <li><strong>Judge the risk.</strong> If something is off, a third agent rates how serious it looks. If the AI gives no clear answer, PostCare says it isn’t sure. It never calls that stable.</li>
     </ol>
   </section>

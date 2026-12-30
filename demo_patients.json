@@ -30,6 +30,6 @@
     "medication_taken": true,
     "missed_reason": "",
     "expected": "danger",
-    "why": "Up 1.5 kg since yesterday. The discharge packet says to report about 1.4 kg (3 lb) in a day."
+    "why": "Up 1.5 kg since yesterday. The guide says to report more than about 1 kg in a day."
   }
 ]

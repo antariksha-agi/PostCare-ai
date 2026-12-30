@@ -2,10 +2,7 @@ fastapi
 uvicorn
 langgraph
 langchain-groq
-langchain-community
 langchain-chroma
-langchain-text-splitters
 chromadb
 tokenizers<1
 python-dotenv
-pypdf
