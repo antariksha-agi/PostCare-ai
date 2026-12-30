@@ -1,5 +1,6 @@
-from typing import TypedDict, List
+from typing import TypedDict
 import os
+import re
 from dotenv import load_dotenv
 from langgraph.graph import StateGraph, START, END
 from langchain_groq import ChatGroq
@@ -29,12 +30,31 @@ class AgentState(TypedDict):
     history: list[dict]
     # agent outputs
     trajectory: str
-    deviation: bool
+    deviation: bool | None  # None means the AI gave no clear answer
     risk_level: str
     recommendation: str
     
 
 
+
+
+def parse_yes_no(text):
+    """YES -> True, NO -> False, anything else -> None (not sure).
+
+    Only a reply that starts with the whole word counts, so "NO, same as yesterday"
+    isn't read as yes, and a blank reply isn't read as no.
+    """
+    match = re.match(r"\W*(yes|no)\b", text or "", re.IGNORECASE)
+    if not match:
+        return None
+    return match.group(1).lower() == "yes"
+
+
+def parse_risk(text):
+    """Read the RISK and RECOMMENDATION lines. A missing risk level comes back as None."""
+    risk = re.search(r"RISK:\W*(low|medium|high)\b", text or "", re.IGNORECASE)
+    advice = re.search(r"RECOMMENDATION:\W*(.+)", text or "", re.IGNORECASE | re.DOTALL)
+    return (risk.group(1).capitalize() if risk else None), (advice.group(1).strip() if advice else "")
 
 
 def stateanalyst_agent(state: AgentState):
@@ -63,23 +83,21 @@ def stateanalyst_agent(state: AgentState):
 def deviation_detector_agent(state: AgentState):
     trajectory = state["trajectory"]
     docs = vector_store.similarity_search(trajectory, k=3)
-    medical_guidlines = "/n".join([d.page_content for d in docs])
-    prompt = f""""
+    medical_guidlines = "\n".join([d.page_content for d in docs])
+    prompt = f"""
             patient trajectory: {trajectory}
             medical guidlines: {medical_guidlines}
             
             based on the patient trajectory and the medical guidlines, 
             is the patient deviating? answer ONLY YES or NO"""
     response = llm.invoke(prompt)
-    if "yes" in response.content.lower():
-        deviation = True
-    else:
-        deviation = False
-    return {"deviation": deviation}
+    return {"deviation": parse_yes_no(response.content)}
+
+
 def risk_trigger_agent(state: AgentState):
     deviation = state["deviation"]
     trajectory = state["trajectory"]
-    prompt = f""""
+    prompt = f"""
             patient trajectory: {trajectory}
             deviation: {deviation}
             
@@ -88,9 +106,8 @@ def risk_trigger_agent(state: AgentState):
             Respond only in this format: RISK: <Low/Medium/High>
             RECOMMENDATION: <2-3 lines advice for the patient>"""
     response = llm.invoke(prompt)
-    parts = response.content.split("RECOMMENDATION:")
-    recommendation = parts[1].strip() if len(parts) > 1 else ""
-    return {"risk_level": response.content.split("RISK:")[1].split("RECOMMENDATION:")[0].strip(),"recommendation": recommendation}
+    risk_level, recommendation = parse_risk(response.content)
+    return {"risk_level": risk_level, "recommendation": recommendation}
 
 def router_agent(state: AgentState):
     deviation = state["deviation"]
@@ -110,18 +127,3 @@ graph.add_conditional_edges("deviation_detector_agent", router_agent)
 graph.add_edge("risk_trigger_agent", END)
 
 agent = graph.compile()
-
-
-
-
-
-    
-
-
-        
-
-
-
-
-
-

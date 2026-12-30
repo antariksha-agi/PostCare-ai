@@ -26,7 +26,7 @@ Patient check-in
       ▼
   FastAPI  (async /check_in endpoint)
       │
-      ├──► PostgreSQL  — save check-in, fetch patient history
+      ├──► SQLite  — save check-in, fetch patient history
       │
       ▼
   LangGraph pipeline
@@ -57,9 +57,9 @@ Each agent has one specialized job and communicates only through a shared state 
 | Backend API | FastAPI (async) | Receives check-ins, returns structured decisions |
 | Agent orchestration | LangGraph | Multi-agent pipeline with conditional routing |
 | LLM | Groq (LLaMA / GPT-OSS) | Reasoning inside each agent |
-| Knowledge base | ChromaDB + HuggingFace embeddings (`all-MiniLM-L6-v2`) | RAG over clinical guidelines |
+| Knowledge base | ChromaDB + `all-MiniLM-L6-v2` embeddings through ONNX (no torch) | RAG over clinical guidelines |
 | Document ingestion | PyPDFLoader + RecursiveCharacterTextSplitter | Builds the medical knowledge base |
-| Database | PostgreSQL (`psycopg`) | Stores check-ins, reconstructs patient history |
+| Database | SQLite | Stores check-ins, reconstructs patient history |
 | Config | python-dotenv | Environment-based secrets, deployment-ready |
 
 ---
@@ -67,63 +67,49 @@ Each agent has one specialized job and communicates only through a shared state 
 ## Project structure
 
 ```
-postcare-ai/
-├── main.py        # FastAPI app — /check_in endpoint
-├── agents.py      # AgentState + the 3 agents + LangGraph graph
-├── database.py    # PostgreSQL connection, save_checkin, fetch_history
-├── ingest.py      # Builds the ChromaDB medical knowledge base
-├── requirements.txt
-├── .gitignore
-└── data/          # (gitignored) place a heart-failure clinical guideline PDF here
+PostCare-ai/
+├── main.py             # FastAPI app: web page, demo check, /check_in
+├── agents.py           # AgentState + the 3 agents + LangGraph graph
+├── database.py         # SQLite storage for check-ins (local use)
+├── ingest.py           # Builds the ChromaDB knowledge base
+├── demo_patients.json  # Made-up patients with their correct answers
+├── static/             # Frontend
+├── render.yaml         # Render deployment
+└── requirements.txt
 ```
 
 ---
 
 ## Running locally
 
-**Prerequisites:** Python 3.11+, PostgreSQL running locally, a Groq API key.
+**Prerequisites:** Python 3.11+ and a Groq API key.
 
 1. **Clone and install**
    ```bash
-   git clone https://github.com/antariksha-agi/postcare-ai.git
-   cd postcare-ai
+   git clone https://github.com/antariksha-agi/PostCare-ai.git
+   cd PostCare-ai
    pip install -r requirements.txt
    ```
 
-2. **Set up the database.** Create a `checkins` table:
-   ```sql
-   CREATE TABLE checkins (
-       id SERIAL PRIMARY KEY,
-       patient_id TEXT,
-       checkin_date TIMESTAMP DEFAULT NOW(),
-       pain_lvl INT,
-       symptoms TEXT,
-       medication_taken BOOLEAN,
-       weight FLOAT,
-       missed_reason TEXT
-   );
-   ```
+2. **Add the knowledge base.** Put the American Heart Association's 2022 heart failure discharge packet in this folder as
+   `heart_failure_Patient-Discharge-Packet_2022.pdf`, or set `GUIDE_URL` to its address (see `render.yaml`).
+   The PDF isn't in this repo for copyright reasons. Then run `python ingest.py`.
 
-3. **Add a knowledge base.** Place a heart-failure clinical guideline PDF in `data/`
-   (e.g. an AHA post-discharge guideline). Then run `ingest.py` to build the vector store.
-   *The PDF is not included in this repo for copyright reasons — supply your own source.*
-
-4. **Configure environment.** Create a `.env` file:
+3. **Add your key.** Create a `.env` file:
    ```
    GROQ_API_KEY=your_groq_key
-   TAVILY_API_KEY=your_tavily_key
-   DB_HOST=localhost
-   DB_NAME=postgres
-   DB_USER=postgres
-   DB_PASSWORD=your_db_password
-   DB_PORT=5432
    ```
 
-5. **Run**
+4. **Run**
    ```bash
    uvicorn main:app --reload
    ```
-   Open `http://127.0.0.1:8000/docs` and test the `/check_in` endpoint.
+   Open `http://127.0.0.1:8000` for the demo, or `/docs` for the API.
+
+## Deploying
+
+`render.yaml` describes the service. In Render, create a new Blueprint from this repo and enter `GROQ_API_KEY` when asked.
+The public demo saves nothing, and `/check_in` is turned off there.
 
 ### Example
 
@@ -132,7 +118,7 @@ postcare-ai/
 {
   "patient_id": "patient_1",
   "pain_lvl": 7,
-  "symptoms": "breathlessness, swelling",
+  "symptomps": "breathlessness, swelling",
   "medication_taken": false,
   "weight": 74.5,
   "missed_reason": "forgot"
@@ -142,6 +128,7 @@ postcare-ai/
 **Response**
 ```json
 {
+  "status": "danger",
   "trajectory": "Patient declining — pain rising, weight up 2.5kg over 3 days, diuretic missed...",
   "deviation": true,
   "risk_level": "High",
@@ -155,7 +142,7 @@ postcare-ai/
 
 - **Temporal intelligence over snapshots.** A single check-in can't reveal deterioration — the State Analyst compares against stored history, so the system reasons about *trends*, not isolated readings.
 - **RAG-grounded decisions.** The Deviation Detector doesn't guess what's dangerous — every judgment is grounded in retrieved clinical guidelines, making the reasoning traceable rather than hallucinated.
-- **Defensive LLM parsing.** LLM output format is never guaranteed, so parsing is hardened (case-normalization, fallback defaults) to avoid crashes on unexpected responses.
+- **"Not sure" is a real answer.** If the AI gives a blank or unclear reply, PostCare returns `not_sure` and tells the patient to call. It never treats a missing answer as stable.
 - **Deployment-ready config.** Database and API credentials are read from environment variables with sensible local defaults, so the same code runs locally and in the cloud without changes.
 
 ---
@@ -165,7 +152,6 @@ postcare-ai/
 - **WhatsApp interface** via Twilio — let patients check in conversationally instead of through an API form.
 - **n8n orchestration** — route high-risk alerts to clinicians over SMS/WhatsApp and track acknowledgement (delivery ≠ acknowledgement).
 - **Structured LLM outputs** — replace string-parsing with a typed decision model (e.g. a System-One model like Jev) for faster, hallucination-free classification.
-- **Cloud deployment** — the RAG stack (torch + sentence-transformers) exceeds free-tier memory limits; a hosted embedding API would make full cloud deployment viable.
 - **Ragas evaluation** — add automated retrieval-quality metrics to measure how well the knowledge base grounds each decision.
 
 ---

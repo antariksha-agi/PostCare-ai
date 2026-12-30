@@ -1,0 +1,35 @@
+[
+  {
+    "id": "steady",
+    "name": "Steady week",
+    "days": [70.2, 70.0, 70.1, 70.2, 70.1],
+    "says": "Slept well. No swelling.",
+    "pain_lvl": 1,
+    "medication_taken": true,
+    "missed_reason": "",
+    "expected": "stable",
+    "why": "Weight stays within 0.2 kg all week, medicine taken, no new symptoms."
+  },
+  {
+    "id": "breathless",
+    "name": "Breathless",
+    "days": [81.0, 81.4, 82.1, 82.9, 84.0],
+    "says": "My ankles are swollen and I get breathless on the stairs.",
+    "pain_lvl": 5,
+    "medication_taken": false,
+    "missed_reason": "Ran out of tablets",
+    "expected": "danger",
+    "why": "Up 3 kg in five days, with swelling, breathlessness and missed medicine."
+  },
+  {
+    "id": "fine",
+    "name": "Says she’s fine",
+    "days": [70.0, 70.1, 70.2, 71.0, 72.5],
+    "says": "I feel fine, honestly.",
+    "pain_lvl": 0,
+    "medication_taken": true,
+    "missed_reason": "",
+    "expected": "danger",
+    "why": "Up 1.5 kg since yesterday. The discharge packet says to report about 1.4 kg (3 lb) in a day."
+  }
+]
