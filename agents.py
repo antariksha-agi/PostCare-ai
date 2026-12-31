@@ -79,10 +79,11 @@ Check-ins so far, oldest first (an entry with the note "today" is today's, so ye
 
 Rules:
 1. Compare today's weight with yesterday's, and with the first day. State both changes in kg.
-2. A gain of more than about 1 kg in a day, or 2.3 kg in a week, can mean fluid is building up. Treat it as declining, even if the patient says they feel fine.
+2. A gain of more than about 1 kg in a day, or 2.3 kg in a week, can mean fluid is building up. Treat it as declining, even if the patient says they feel fine. A steady climb over several days is also a warning sign.
 3. If there is no earlier value for something, such as pain, don't say it changed.
 
-Is the patient improving, stable or declining? Explain in 3-4 sentences."""
+Is the patient improving, stable or declining? Explain in 3-4 sentences.
+End with one line: STATUS: improving, stable or declining (choose one)"""
     response = llm.invoke(prompt)
     return {"trajectory":response.content}
 

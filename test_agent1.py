@@ -1,24 +1,37 @@
 import json
+import re
 
 from agents import stateanalyst_agent
 
-# Each check passes if the summary contains at least one of its words
-WORSE = ["worse", "worsen", "declin", "deteriorat"]
+# The status agent 1 should give, and words its summary must include (any one per check)
+EXPECTED = {"steady": "stable", "breathless": "declining", "fine": "declining", "slow_climb": "declining"}
 CHECKS = {
     "breathless": {
-        "says she is getting worse": WORSE,
-        "mentions the weight gain": ["84", "3 kg", "weight gain", "gained"],
+        "mentions the weight gain": ["84", "3 kg", "3.0 kg", "weight gain", "gained"],
         "mentions the symptoms": ["swollen", "swelling", "breathless", "shortness of breath"],
         "mentions the missed tablets": ["missed", "ran out", "not taken", "not taking", "without medic", "adherence"],
     },
-    "fine": {
-        "says she is getting worse": WORSE,
-        "mentions the 1.5 kg jump": ["1.5 kg", "1.5kg"],
-    },
-    "steady": {
-        "says he is stable": ["stable", "steady"],
-    },
+    "fine": {"mentions the 1.5 kg jump": ["1.5 kg", "1.5kg"]},
 }
+
+# Patients agent 1's prompt was not written for
+NEW_PATIENTS = [
+    {
+        "id": "slow_climb",
+        "name": "Slow climb",
+        "days": [70.5, 71.0, 71.5, 72.0, 72.5],
+        "says": "I feel good.",
+        "pain_lvl": 0,
+        "medication_taken": True,
+        "missed_reason": "",
+    },
+]
+
+
+def read_status(summary):
+    """Read the STATUS line. Searching for 'declining' isn't enough: 'not declining' contains it too."""
+    found = re.findall(r"status:\W*(improving|stable|declining)", summary.lower())
+    return found[-1] if found else "no status line"
 
 
 def summarise(patient):
@@ -39,11 +52,14 @@ def summarise(patient):
 
 
 score = total = 0
-for patient in json.load(open("demo_patients.json", encoding="utf-8")):
+for patient in json.load(open("demo_patients.json", encoding="utf-8")) + NEW_PATIENTS:
     summary = summarise(patient)
     print(f"\n=== {patient['name']} ===\n{summary}\n")
-    for check, words in CHECKS[patient["id"]].items():
-        passed = any(word in summary.lower() for word in words)
+    status, expected = read_status(summary), EXPECTED[patient["id"]]
+    results = {f"status is {expected} (got: {status})": status == expected}
+    for check, words in CHECKS.get(patient["id"], {}).items():
+        results[check] = any(word in summary.lower() for word in words)
+    for check, passed in results.items():
         score, total = score + passed, total + 1
         print("PASS" if passed else "FAIL", "-", check)
 
