@@ -65,18 +65,24 @@ def stateanalyst_agent(state: AgentState):
     missed_reason = state["missed_reason"]
     history = state["history"]
     
-    prompt =  f"""you are a pataint recovery analyst
-                today's check-in:
-                - pain_lvl: {pain_lvl}/10
-                - symptomps: {symptomps}
-                - medication_taken: {medication_taken}
-                - weight: {weight}
-                - reason if missed: {missed_reason}
-                past check-ins:
-                {history}
-                
-              analize the recovery trajectory. is patient improving, stable or declining ?
-              describe the key changes over time in 3 - 4 sentences"""
+    prompt = f"""You review daily check-ins from a heart failure patient who recently came home from hospital.
+
+Today's check-in:
+- pain_lvl: {pain_lvl}/10
+- symptomps: {symptomps}
+- medication_taken: {medication_taken}
+- weight: {weight} kg
+- reason if missed: {missed_reason}
+
+Check-ins so far, oldest first (an entry with the note "today" is today's, so yesterday is the entry before it):
+{history}
+
+Rules:
+1. Compare today's weight with yesterday's, and with the first day. State both changes in kg.
+2. A gain of more than about 1 kg in a day, or 2.3 kg in a week, can mean fluid is building up. Treat it as declining, even if the patient says they feel fine.
+3. If there is no earlier value for something, such as pain, don't say it changed.
+
+Is the patient improving, stable or declining? Explain in 3-4 sentences."""
     response = llm.invoke(prompt)
     return {"trajectory":response.content}
 
