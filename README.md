@@ -104,6 +104,13 @@ PostCare-ai/
    ```
    Open `http://127.0.0.1:8000` for the demo, or `/docs` for the API.
 
+## Benchmark
+
+`benchmark_patients.json` holds 10 made-up patients, each with the correct answer (`call` or `no call`) and the reason.
+`python -X utf8 benchmark.py` checks each one three times and counts missed warnings, false alarms and made-up symptoms.
+
+Weight limits are checked in Python (`check_weight` in `agents.py`), and the AI can't overrule them. The AI only judges what the patient says.
+
 ## Deploying
 
 `render.yaml` describes the service. In Render, create a new Blueprint from this repo and enter `GROQ_API_KEY` when asked.
